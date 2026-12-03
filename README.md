@@ -1,0 +1,96 @@
+# UseCase Pilot —— 基于大语言模型的软件需求分析与测试用例自动生成平台
+
+> 深圳技术大学《软件工程》(IB010018) 课程论文项目 · 2 人协作 · 2026.12
+
+输入用户故事 / 需求描述，平台自动生成**用例图（Mermaid）**与**结构化测试用例表**，支持在线编辑、执行状态跟踪与统计导出。目标是把 LLM 用在软件工程课程最核心的两个环节——需求分析与测试设计上。
+
+## 功能（MVP）
+
+| 模块 | 说明 | 状态 |
+|------|------|------|
+| 项目管理 | 项目分组、用户故事录入与编辑 | 🚧 骨架 |
+| AI 生成引擎 | 用户故事 → 用例图（Mermaid）+ 测试用例表（JSON 校验、无 Key 降级） | 🚧 骨架 |
+| 用例跟踪 | 执行状态标记（通过/失败/阻塞）、统计看板 | 🚧 骨架 |
+| 导出 | Markdown / Excel | 📝 规划 |
+| 对比实验 | AI 生成 vs 人工编写测试用例（论文 6.4 节） | 📝 规划 |
+
+## 架构
+
+```
+┌─────────────┐    /api    ┌──────────────┐   SQL    ┌────────┐
+│  Vue3 前端   │ ────────→ │ FastAPI 后端  │ ──────→ │ SQLite │
+│ ElementPlus │            │  routers     │          └────────┘
+└─────────────┘            │  services/llm│ ── HTTPS ──→ LLM API (GLM/OpenAI 兼容)
+                           └──────────────┘
+```
+
+## 目录结构
+
+```
+usecase-pilot/
+├── backend/            # FastAPI 后端（SQLAlchemy + SQLite）
+│   ├── app/
+│   │   ├── main.py         # 入口，路由注册
+│   │   ├── models.py       # ORM：Project / UserStory / TestCase
+│   │   ├── routers/        # projects / stories / testcases / generate
+│   │   └── services/llm.py # LLM 调用与降级 Mock
+│   └── tests/              # pytest 接口测试（CI 自动运行）
+├── frontend/           # Vue3 + Vite + Element Plus
+├── docs/               # 论文模板、需求、分工、实验设计、AI 使用声明
+└── .github/workflows/  # CI：后端测试 + 前端构建
+```
+
+## 快速开始
+
+### 后端（Python 3.10+）
+
+```bash
+cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --reload     # http://127.0.0.1:8000/docs 有交互式 API 文档
+```
+
+不配置 `GLM_API_KEY` 时，生成接口自动降级为 Mock 返回（方便本地与 CI 运行）。配置后走真实 LLM：
+
+```bash
+export GLM_API_KEY=sk-xxx
+export LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4   # 可选，OpenAI 兼容接口
+```
+
+### 前端（Node 18+）
+
+```bash
+cd frontend
+npm install       # 或 pnpm install
+npm run dev       # http://127.0.0.1:5173，已代理 /api 到 8000
+```
+
+### 测试
+
+```bash
+cd backend && pytest -v
+```
+
+## 协作规范
+
+- **分支**：`main` 受保护语义，开发用 `feat/xxx`、`fix/xxx`、`docs/xxx` 分支，合并前互相 review
+- **提交信息**：中文或英文均可，带类型前缀：`feat: 用户故事列表页`、`fix: 生成接口空指针`
+- **任务认领**：见 [docs/任务分解.md](docs/任务分解.md)，按里程碑（M1~M4）推进
+- **论文**：模板在 `docs/论文模板/`，分工与里程碑见 `docs/02-分工与里程碑.md`
+
+## 文档导航
+
+| 文档 | 内容 |
+|------|------|
+| [docs/01-需求分析.md](docs/01-需求分析.md) | 用例、功能/非功能需求（草稿，队友主笔） |
+| [docs/02-分工与里程碑.md](docs/02-分工与里程碑.md) | 两人分工表（各 50%）与 4 周计划 |
+| [docs/03-实验设计.md](docs/03-实验设计.md) | 论文 6.4 节对比实验方案 |
+| [docs/04-AI使用声明.md](docs/04-AI使用声明.md) | AI 辅助开发声明（课程要求） |
+| [docs/任务分解.md](docs/任务分解.md) | Issue 清单，按里程碑分组 |
+| docs/论文模板/ | 论文骨架模板 docx（保留课程封面与评语表） |
+
+## 课程信息
+
+- 课程：软件工程（IB010018）· 任课教师：王鑫
+- 小组：李佳琪（202400202066，计科2班）+ 队友（待补充学号姓名）
+- 截止：2026-12-31，提交 PDF（≤20M）+ 本仓库链接
