@@ -32,9 +32,26 @@ class TestCase(Base):
     id = Column(Integer, primary_key=True, index=True)
     story_id = Column(Integer, ForeignKey("user_stories.id"), nullable=False, index=True)
     title = Column(String(200), nullable=False)
+    category = Column(String(20), default="normal")  # normal / boundary / exception
     preconditions = Column(Text, default="")
     steps = Column(Text, default="")        # 多步骤用换行分隔
     expected = Column(Text, default="")
     status = Column(String(20), default="todo")   # todo / passed / failed / blocked
     source = Column(String(20), default="ai")     # ai / manual
+    created_at = Column(DateTime, server_default=func.now())
+
+
+class GenerationLog(Base):
+    """生成日志：每次 AI 生成的模型、提示词版本、耗时、条数全程留痕（论文 6.4 数据来源）"""
+
+    __tablename__ = "generation_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    story_id = Column(Integer, ForeignKey("user_stories.id"), nullable=False, index=True)
+    kind = Column(String(20), default="cases")   # cases / diagram
+    model = Column(String(50), default="")
+    prompt_version = Column(String(10), default="")
+    latency_ms = Column(Integer, default=0)
+    case_count = Column(Integer, default=0)
+    degraded = Column(Integer, default=0)        # 0 正常 1 降级
     created_at = Column(DateTime, server_default=func.now())

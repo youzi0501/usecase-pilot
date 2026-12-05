@@ -10,6 +10,8 @@ router = APIRouter()
 
 @router.get("/stories/{story_id}/testcases", response_model=list[TestCaseOut])
 def list_testcases(story_id: int, db: Session = Depends(get_db)):
+    if not db.get(UserStory, story_id):
+        raise HTTPException(status_code=404, detail="story not found")
     return db.query(TestCase).filter(TestCase.story_id == story_id).all()
 
 
@@ -33,7 +35,10 @@ def statistics(project_id: int, db: Session = Depends(get_db)):
             .filter(UserStory.project_id == project_id).all())
     by_status: dict[str, int] = {}
     by_source: dict[str, int] = {}
+    by_category: dict[str, int] = {}
     for _, case in rows:
         by_status[case.status] = by_status.get(case.status, 0) + 1
         by_source[case.source] = by_source.get(case.source, 0) + 1
-    return {"total": len(rows), "by_status": by_status, "by_source": by_source}
+        by_category[case.category] = by_category.get(case.category, 0) + 1
+    return {"total": len(rows), "by_status": by_status,
+            "by_source": by_source, "by_category": by_category}

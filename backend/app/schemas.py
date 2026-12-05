@@ -25,6 +25,11 @@ class StoryCreate(BaseModel):
     content: str = Field(min_length=1)
 
 
+class StoryUpdate(BaseModel):
+    content: Optional[str] = Field(default=None, min_length=1)
+    code: Optional[str] = None
+
+
 class StoryOut(BaseModel):
     id: int
     project_id: int
@@ -40,6 +45,7 @@ class TestCaseOut(BaseModel):
     id: int
     story_id: int
     title: str
+    category: str
     preconditions: str
     steps: str
     expected: str
