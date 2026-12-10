@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import GenerationLog, TestCase, UserStory
 from ..schemas import TestCaseOut
-from ..services.llm import generate_test_cases, render_usecase_diagram
+from ..services.llm import extract_usecase_model, generate_test_cases, model_to_mermaid
+from ..services.uml_svg import render_usecase_svg
 
 router = APIRouter()
 
@@ -38,17 +39,18 @@ def generate_for_story(story_id: int, db: Session = Depends(get_db)):
 
 @router.get("/generate/story/{story_id}/usecase-diagram")
 def usecase_diagram(story_id: int, db: Session = Depends(get_db)):
-    """返回 Mermaid 用例图代码，前端直接渲染"""
+    """返回用例图：mermaid 代码（前端 mermaid.js 渲染）+ 标准 UML 风格 SVG（小人/椭圆/边界框，可直接存图）"""
     story = db.get(UserStory, story_id)
     if not story:
         raise HTTPException(status_code=404, detail="story not found")
-    mermaid, meta = render_usecase_diagram(story.content)
+    model, meta = extract_usecase_model(story.content)
     db.add(GenerationLog(story_id=story.id, kind="diagram", model=meta["model"],
                          prompt_version=meta["prompt_version"],
                          latency_ms=meta["latency_ms"],
                          degraded=int(meta["degraded"])))
     db.commit()
-    return {"story_id": story.id, "mermaid": mermaid, "degraded": meta["degraded"]}
+    return {"story_id": story.id, "mermaid": model_to_mermaid(model),
+            "svg": render_usecase_svg(model), "degraded": meta["degraded"]}
 
 
 @router.get("/stories/{story_id}/generation-logs")

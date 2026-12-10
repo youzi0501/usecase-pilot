@@ -1,12 +1,19 @@
 """LLM 服务单元测试：解析健壮性与提示词回归保护（不联网，全部离线可跑）"""
-from app.services.llm import (MERMAID_PROMPT, MOCK_CASES, PROMPT_TEMPLATE,
-                              _parse_cases, generate_test_cases,
-                              render_usecase_diagram)
+from app.services.llm import (MOCK_CASES, PROMPT_TEMPLATE, UC_MODEL_PROMPT,
+                              FALLBACK_MODEL, _parse_cases, _parse_model,
+                              extract_usecase_model, generate_test_cases,
+                              model_to_mermaid)
+from app.services.uml_svg import render_usecase_svg
 
 VALID = """[
   {"title": "【正常】提交订单", "category": "normal", "preconditions": "已登录",
    "steps": "1. 加购\\n2. 提交", "expected": "下单成功"}
 ]"""
+
+MODEL_JSON = ('{"actors": [{"name": "学生"}, {"name": "辅导员"}], '
+              '"usecases": [{"name": "提交请假", "actor": "学生"}, '
+              '{"name": "审批请假", "actor": "辅导员"}, '
+              '{"name": "查看进度", "actor": "学生"}]}')
 
 
 def test_parse_clean_json():
@@ -37,12 +44,40 @@ def test_mock_generation_meta():
 
 
 def test_prompts_guard_against_regressions():
-    # v2 修复点回归保护：边界定义必须存在；mermaid 模板必须禁止 subgraph/participant
+    # v2 修复点回归保护：边界定义必须存在；用例图改走结构化抽取
     assert "边界条件" in PROMPT_TEMPLATE and "空值" in PROMPT_TEMPLATE
-    assert "subgraph" in MERMAID_PROMPT and "participant" in MERMAID_PROMPT
+    assert '"actors"' in UC_MODEL_PROMPT and '"usecases"' in UC_MODEL_PROMPT
 
 
-def test_fallback_diagram_is_valid_usecase_shape():
-    code, meta = render_usecase_diagram("作为用户我希望测试回退")
-    assert code.startswith("flowchart") and "([" in code
+def test_parse_model_valid_and_fixup():
+    m = _parse_model("好的：\n" + MODEL_JSON)
+    assert m and len(m["usecases"]) == 3
+    assert m["usecases"][1]["actor"] == "辅导员"
+
+
+def test_parse_model_rejects_bad():
+    assert _parse_model("无JSON") is None
+    assert _parse_model('{"actors": [], "usecases": []}') is None  # 无角色
+    # 用例数量不足 3 拒绝（触发回退）
+    assert _parse_model('{"actors":[{"name":"a"}],"usecases":[{"name":"x","actor":"a"}]}') is None
+    # actor 名不在列表 → 回填第一个角色
+    m = _parse_model('{"actors":[{"name":"学生"}],"usecases":['
+                     '{"name":"a","actor":"学生"},{"name":"b","actor":"学生"},'
+                     '{"name":"c","actor":"陌生人"}]}')
+    assert m["usecases"][2]["actor"] == "学生"
+
+
+def test_fallback_model_and_rendering():
+    model, meta = extract_usecase_model("作为用户我希望测试回退")
     assert meta["degraded"] is True
+    assert model["actors"][0]["name"] == FALLBACK_MODEL["actors"][0]["name"]
+    mermaid = model_to_mermaid(model)
+    assert mermaid.startswith("flowchart") and "([" in mermaid
+    assert "subgraph" not in mermaid and "participant" not in mermaid
+
+
+def test_svg_renderer_draws_standard_uml_shapes():
+    svg = render_usecase_svg(_parse_model(MODEL_JSON))
+    assert svg.startswith("<svg")
+    for expect in ("<ellipse", "<circle", "系统", ">提交请假</text>", "</svg>"):
+        assert expect in svg  # 椭圆用例 + 小人头部 + 系统边界标题

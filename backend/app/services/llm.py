@@ -29,15 +29,22 @@ title（以【正常】【边界】或【异常】开头的用例标题）、cat
 用户故事：{story}
 """
 
-MERMAID_PROMPT = """根据用户故事生成 UML 用例图的 Mermaid 代码。严格遵循下面的模板形式，禁止使用 subgraph、participant、note：
-flowchart LR
-    用户[用户]
-    用户 --> UC1([用例名1])
-    用户 --> UC2([用例名2])
-要求：角色 1~2 个（方框 [ ]），用例 3~6 个（体育场形 ([ ])），箭头一律从角色指向用例；只输出 mermaid 代码本身，不要代码块标记和解释。
+UC_MODEL_PROMPT = """你是软件工程助教。从用户故事中抽取 UML 用例图要素。只输出 JSON，不要解释，格式：
+{{"actors": [{{"name": "角色名"}}], "usecases": [{{"name": "用例名", "actor": "角色名"}}]}}
+要求：角色 1~2 个；用例 3~6 个，每个用例名不超过 8 个字，actor 必须是 actors 里出现过的角色名。
 
 用户故事：{story}
 """
+
+FALLBACK_MODEL = {
+    "actors": [{"name": "用户"}],
+    "usecases": [
+        {"name": "录入需求", "actor": "用户"},
+        {"name": "AI生成用例", "actor": "用户"},
+        {"name": "标记状态", "actor": "用户"},
+        {"name": "统计导出", "actor": "用户"},
+    ],
+}
 
 MOCK_CASES = [
     {
@@ -90,6 +97,25 @@ def generate_test_cases(story_text: str, n: int = 4) -> tuple[list[dict], dict]:
     return cases, meta
 
 
+def _http_kwargs() -> dict:
+    """LLM 请求的网络配置（论文 5.1 素材：可移植性设计）。
+
+    - 默认直连（trust_env=False）：不读系统/环境代理，避免系统代理 MITM 证书导致
+      CERTIFICATE_VERIFY_FAILED；国内端点（GLM 等）无需代理。
+    - 证书用 certifi（显式指定，便携版 Python 可能没有系统根证书）。
+    - 需要走代理的网络（如访问 OpenAI）：设环境变量 LLM_PROXY=http://127.0.0.1:7890。
+    """
+    kw = {'timeout': 60, 'trust_env': False}
+    try:
+        import certifi
+        kw['verify'] = certifi.where()
+    except ImportError:
+        pass
+    if os.getenv('LLM_PROXY'):
+        kw['proxy'] = os.getenv('LLM_PROXY')
+    return kw
+
+
 def _call_llm(prompt: str) -> list[dict]:
     import httpx
 
@@ -99,7 +125,7 @@ def _call_llm(prompt: str) -> list[dict]:
         json={"model": MODEL,
               "messages": [{"role": "user", "content": prompt}],
               "temperature": 0.2},
-        timeout=60,
+        **_http_kwargs(),
     )
     resp.raise_for_status()
     content = resp.json()["choices"][0]["message"]["content"]
@@ -133,10 +159,17 @@ def _parse_cases(content: str) -> list[dict]:
 
 
 def render_usecase_diagram(story_text: str) -> tuple[str, dict]:
-    """由用户故事生成 Mermaid 用例图，返回 (mermaid 代码, 元信息)。
+    """由用户故事生成用例图。返回 (mermaid 代码, 元信息)。
 
-    LLM 输出需以 flowchart 开头且不含 subgraph/participant，否则回退固定模板。
+    v2 设计：LLM 只负责抽取结构化模型（actors/usecases JSON），
+    mermaid 与 SVG 由代码确定性渲染——根治 v1 演示中"图形式不稳定"问题（docs/05）。
     """
+    model, meta = extract_usecase_model(story_text)
+    return model_to_mermaid(model), meta
+
+
+def extract_usecase_model(story_text: str) -> tuple[dict, dict]:
+    """抽取用例图结构化模型。无 Key / 调用失败 / 解析失败回退固定模型。"""
     import time
 
     meta = {"model": MODEL, "prompt_version": PROMPT_VERSION, "degraded": True,
@@ -144,17 +177,56 @@ def render_usecase_diagram(story_text: str) -> tuple[str, dict]:
     if API_KEY:
         t0 = time.time()
         try:
-            content = _chat(MERMAID_PROMPT.format(story=story_text))
-            m = re.search(r"(flowchart[\s\S]*?)(?:```|$)", content)
-            code = m.group(1).strip() if m else ""
+            content = _chat(UC_MODEL_PROMPT.format(story=story_text))
+            model = _parse_model(content)
             meta["latency_ms"] = int((time.time() - t0) * 1000)
-            if code.startswith("flowchart") and "subgraph" not in code \
-                    and "participant" not in code:
+            if model:
                 meta["degraded"] = False
-                return code, meta
+                return model, meta
         except Exception:
             pass
-    return _fallback_diagram(story_text), meta
+    return json.loads(json.dumps(FALLBACK_MODEL)), meta
+
+
+def _parse_model(content: str) -> dict | None:
+    """解析 {"actors":[...], "usecases":[...]}，校验字段与 actor 引用"""
+    m = re.search(r"\{.*\}", content, re.S)
+    if not m:
+        return None
+    try:
+        data = json.loads(m.group(0))
+    except json.JSONDecodeError:
+        return None
+    actors = [str(a["name"])[:8] for a in data.get("actors", []) if isinstance(a, dict) and a.get("name")]
+    if not actors:
+        return None
+    names = set(actors)
+    usecases = []
+    for u in data.get("usecases", []):
+        if not isinstance(u, dict) or not u.get("name"):
+            continue
+        actor = str(u.get("actor", actors[0]))[:8]
+        if actor not in names:
+            actor = actors[0]
+        usecases.append({"name": str(u["name"])[:14], "actor": actor})
+    if not 3 <= len(usecases) <= 8:
+        return None
+    return {"actors": [{"name": a} for a in actors[:2]],
+            "usecases": usecases[:6]}
+
+
+def model_to_mermaid(model: dict) -> str:
+    """结构化模型 → mermaid 代码（前端 mermaid.js 渲染用）"""
+    lines = ["flowchart LR"]
+    ids = {}
+    for a in model["actors"]:
+        aid = f"A{len(ids)}"
+        ids[a["name"]] = aid
+        lines.append(f"    {aid}[{a['name']}]")
+    for i, uc in enumerate(model["usecases"], 1):
+        aid = ids.get(uc["actor"], "A0")
+        lines.append(f"    {aid} --> UC{i}([{uc['name']}])")
+    return "\n".join(lines) + "\n"
 
 
 def _chat(prompt: str) -> str:
@@ -166,19 +238,7 @@ def _chat(prompt: str) -> str:
         json={"model": MODEL,
               "messages": [{"role": "user", "content": prompt}],
               "temperature": 0.2},
-        timeout=60,
+        **_http_kwargs(),
     )
     resp.raise_for_status()
     return resp.json()["choices"][0]["message"]["content"]
-
-
-def _fallback_diagram(story_text: str) -> str:
-    title = story_text.strip().splitlines()[0][:20] if story_text.strip() else "用户故事"
-    return (
-        "flowchart LR\n"
-        "    用户[用户]\n"
-        f"    用户 --> UC1([录入需求: {title}])\n"
-        "    用户 --> UC2([AI生成测试用例])\n"
-        "    用户 --> UC3([标记执行状态])\n"
-        "    用户 --> UC4([查看统计与导出])\n"
-    )

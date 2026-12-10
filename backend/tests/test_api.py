@@ -62,8 +62,9 @@ def test_usecase_diagram_shape():
     body = r.json()
     assert body["mermaid"].startswith("flowchart")
     assert "subgraph" not in body["mermaid"] and "participant" not in body["mermaid"]
-    # 回退模板也应满足用例图形状（体育场形）
     assert "([" in body["mermaid"]
+    # 标准 UML 风格 SVG：小人 + 椭圆 + 系统边界
+    assert body["svg"].startswith("<svg") and "<ellipse" in body["svg"]
 
 
 def test_export_markdown():
