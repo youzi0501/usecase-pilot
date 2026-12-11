@@ -19,5 +19,6 @@ dist/
 # IDE / OS
 .idea/
 .vscode/
+.tmp/
 Thumbs.db
 .DS_Store

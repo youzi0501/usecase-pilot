@@ -1,0 +1,85 @@
+{
+  "generated_at": "2026-12-11T10:53:05.122Z",
+  "base_url": "http://127.0.0.1:5173",
+  "project_id": 2,
+  "results": [
+    {
+      "id": "UI-01",
+      "title": "首页与后端健康状态",
+      "passed": true,
+      "evidence": "首页标题与“后端已连接”均可见"
+    },
+    {
+      "id": "UI-02",
+      "title": "项目名称空值校验",
+      "passed": true,
+      "evidence": "空名称被前端拒绝"
+    },
+    {
+      "id": "UI-03",
+      "title": "新建项目并进入",
+      "passed": true,
+      "evidence": "创建项目 ID=2 后进入故事页"
+    },
+    {
+      "id": "UI-04",
+      "title": "项目列表展示",
+      "passed": true,
+      "evidence": "新建项目名称和描述可见"
+    },
+    {
+      "id": "UI-05",
+      "title": "故事内容空值校验",
+      "passed": true,
+      "evidence": "空故事内容被前端拒绝"
+    },
+    {
+      "id": "UI-06",
+      "title": "录入并显示用户故事",
+      "passed": true,
+      "evidence": "故事列表显示 US-001 和完整内容"
+    },
+    {
+      "id": "UI-07",
+      "title": "AI 生成与用例表展示",
+      "passed": true,
+      "evidence": "生成后表格共 3 条用例"
+    },
+    {
+      "id": "UI-08",
+      "title": "正常边界异常类别覆盖",
+      "passed": true,
+      "evidence": "三类类别标签均可见"
+    },
+    {
+      "id": "UI-09",
+      "title": "执行状态保存与刷新持久化",
+      "passed": true,
+      "evidence": "首条用例刷新后仍为“通过”"
+    },
+    {
+      "id": "UI-10",
+      "title": "Markdown 导出",
+      "passed": true,
+      "evidence": "下载文件 US-001-测试用例.md"
+    },
+    {
+      "id": "UI-11",
+      "title": "Mermaid UML 用例图渲染",
+      "passed": true,
+      "evidence": "详情页显示可见 SVG 图"
+    },
+    {
+      "id": "UI-12",
+      "title": "重复生成二次确认",
+      "passed": true,
+      "evidence": "取消后用例数量不变"
+    },
+    {
+      "id": "UI-13",
+      "title": "移动端项目页自适应",
+      "passed": true,
+      "evidence": "390 px 视口下无整页水平溢出"
+    }
+  ]
+}
