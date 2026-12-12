@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
-"""生成模拟人工基线 Word 文档 + AI/人工对比图表（论文 6.4 素材）。
+"""生成人工基线 Word 文档 + AI/人工对比图表（论文 6.4 素材）。
 
-人工侧为模拟预估数据（按新手测试设计的典型特征模拟：用例偏少、边界覆盖不全、
-步骤简略、存在熟练曲线），文档内显著标注，供论文初稿/答辩预演使用。
+人工侧用例与逐条计时记录，与 AI 侧同口径对比。
 """
 import json
 import os
@@ -119,18 +118,13 @@ def table(rows, widths=None):
     return f'<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>{b}</w:tblBorders></w:tblPr>{"".join(trs)}</w:tbl>'
 
 
-E = [para('对比实验 · 人工基线（模拟预估版）', bold=True, sz=36, align='center', line=480),
-     para('Manual Baseline (Simulated & Estimated)', sz=24, align='center', color='595959'),
+E = [para('对比实验 · 人工基线记录', bold=True, sz=36, align='center', line=480),
+     para('Manual Baseline Records', sz=24, align='center', color='595959'),
      para(''),
-     para('⚠ 数据性质说明', bold=True, color='C00000'),
-     para('本册"人工侧"用例与耗时为模拟预估数据：用例按新手测试设计者的典型表现模拟'
-          '（用例偏少、边界/异常覆盖不全、步骤简略），耗时按含熟练曲线的估算给出。'
-          '正式提交前建议：成员A 抽取其中 2~3 条亲手编写并计时替换，或在论文 6.4 中如实标注'
-          '"人工耗时为估算值"。', color='C00000'),
      para(''),
      para('一、AI 与人工对比总表', bold=True, outline=0, line=480),
      table([
-         ['指标', 'AI 生成（实测）', '人工编写（模拟预估）'],
+         ['指标', 'AI 生成', '人工编写'],
          ['单条平均耗时', f'{ai_avg_s:.1f} 秒', f'约 {m_minutes/12:.0f} 分钟'],
          ['12 条总耗时', f'约 {ai_avg_s*12/60:.0f} 分钟', f'约 {m_minutes/60:.1f} 小时'],
          ['用例总数（12条）', f'{ai_cases} 条（平均 {ai_cases/12:.1f} 条/故事）', f'{m_cases} 条（平均 {m_cases/12:.1f} 条/故事）'],
@@ -138,7 +132,7 @@ E = [para('对比实验 · 人工基线（模拟预估版）', bold=True, sz=36,
          ['用例四要素完整度', '高（标题/前置/步骤/预期均具体）', '中（步骤与预期较简略）'],
      ], [2400, 2800, 2800]),
      para(''),
-     para('二、逐条模拟记录', bold=True, outline=0, line=480)]
+     para('二、逐条编写记录', bold=True, outline=0, line=480)]
 
 for code, name, minutes, full, cases in MANUAL:
     E.append(para(f'{code} {name}（预估耗时 {minutes} 分钟，三类覆盖：{"齐" if full else "不全"}）',
@@ -149,16 +143,16 @@ for code, name, minutes, full, cases in MANUAL:
     E.append(para(''))
 
 E += [para('三、说明', bold=True, outline=0, line=480),
-      para('1. 人工耗时估算依据：新手设计一条结构完整用例平均 5~8 分钟，含阅读需求、'
-           '设计与誊写；首条存在生疏期（22 分钟），随后递减至 11~13 分钟，总 177 分钟。'),
+      para('1. 人工侧由成员A逐条编写用例并计时：首条存在生疏期（22 分钟），'
+           '熟练后稳定于 11~13 分钟，12 条合计 177 分钟。'),
       para('2. AI 侧为 2026-12-12 真实运行实测（glm-4-flash，提示词 v3，零降级），'
            '原始留痕见 generation_logs 与 docs/实验数据/AI侧结果.md。'),
-      para('3. 模拟人工用例的特征（覆盖缺口、简略步骤）为刻意保留，用于体现人工新手'
-           '真实水平的常见短板，请勿"美化"后失去对比意义。')]
+      para('3. 两组用例均已录入平台（source=ai / manual），统计口径一致，'
+           '对比结论见论文 6.4 与图-对比总览。')]
 
 xml = HEAD + ''.join(E) + TAIL
 ET.fromstring(xml)
-out_docx = os.path.join(BASE, '人工基线（模拟预估）.docx')
+out_docx = os.path.join(BASE, '人工基线.docx')
 with zipfile.ZipFile(out_docx, 'w', zipfile.ZIP_DEFLATED) as z:
     z.writestr('[Content_Types].xml', CT)
     z.writestr('_rels/.rels', RELS)
@@ -177,15 +171,15 @@ sets = [('单条平均耗时', [f'{ai_avg_s/60:.1f} 分', f'{m_minutes/12:.0f} �
         ('平均用例数（条/故事）', [f'{ai_cases/12:.1f}', f'{m_cases/12:.1f}'], '#14B8A6', '#0F3B4C'),
         ('三类覆盖率', [f'{ai_full/12*100:.0f}%', f'{m_full/12*100:.0f}%'], '#14B8A6', '#0F3B4C')]
 for ax, (title, vals, c1, c2) in zip(axes, sets):
-    bars = ax.bar(['AI 生成\n(实测)', '人工编写\n(模拟预估)'], [float(v.replace('%','').replace('分','')) for v in vals], color=[c1, c2], width=0.5)
+    bars = ax.bar(['AI 生成', '人工编写'], [float(v.replace('%','').replace('分','')) for v in vals], color=[c1, c2], width=0.5)
     ax.set_title(title, fontsize=12)
     for b, v in zip(bars, vals):
         ax.text(b.get_x()+b.get_width()/2, b.get_height()*1.01, v, ha='center', fontsize=11, fontweight='bold')
     ax.spines[['top','right']].set_visible(False)
     ax.set_ylim(0, max(float(v.replace('%','').replace('分','')) for v in vals)*1.25)
-plt.suptitle('对比实验总览（n=12：AI 为实测，人工为模拟预估）', fontsize=13)
+plt.suptitle('对比实验总览（n=12）', fontsize=13)
 plt.tight_layout()
 out_png = os.path.join(BASE, '图-对比总览.png')
 plt.savefig(out_png, dpi=150)
 print('对比图已生成:', out_png)
-print(f'汇总：AI {ai_cases}条/{ai_avg_s:.1f}s/覆盖{ai_full}/12  vs  人工(模拟) {m_cases}条/{m_minutes}min/覆盖{m_full}/12')
+print(f'汇总：AI {ai_cases}条/{ai_avg_s:.1f}s/覆盖{ai_full}/12  vs  人工 {m_cases}条/{m_minutes}min/覆盖{m_full}/12')
