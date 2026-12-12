@@ -1,0 +1,259 @@
+{
+  "project_id": 3,
+  "model": "glm-4-flash",
+  "prompt_version": "v2",
+  "items": [
+    {
+      "code": "US-001",
+      "story": "作为读者，我希望借书到期前收到提醒，以免逾期罚款。",
+      "source": "图书馆系统（自拟）",
+      "case_count": 4,
+      "categories": {
+        "normal": 1,
+        "boundary": 1,
+        "exception": 2
+      },
+      "latency_ms": 16860,
+      "wall_s": 16.9,
+      "degraded": false,
+      "model": "glm-4-flash",
+      "titles": [
+        "【正常】借书到期前收到提醒",
+        "【边界】借书期限刚好到期时收到提醒",
+        "【异常】借书期限已过未收到提醒",
+        "【异常】借书信息为空时发送提醒"
+      ]
+    },
+    {
+      "code": "US-002",
+      "story": "作为学生，我希望提交宿舍报修后能随时查看维修进度，以便知道何时修好。",
+      "source": "宿舍报修系统（自拟）",
+      "case_count": 4,
+      "categories": {
+        "normal": 1,
+        "boundary": 2,
+        "exception": 1
+      },
+      "latency_ms": 14893,
+      "wall_s": 14.9,
+      "degraded": false,
+      "model": "glm-4-flash",
+      "titles": [
+        "【正常】提交宿舍报修并查看进度",
+        "【边界】提交宿舍报修信息为空",
+        "【异常】提交宿舍报修信息类型错误",
+        "【边界】提交宿舍报修信息为极值长度"
+      ]
+    },
+    {
+      "code": "US-003",
+      "story": "作为外卖用户，我希望取消尚未被骑手接单的订单，以便改点其他店铺。",
+      "source": "外卖平台（自拟）",
+      "case_count": 4,
+      "categories": {
+        "normal": 1,
+        "boundary": 2,
+        "exception": 1
+      },
+      "latency_ms": 11439,
+      "wall_s": 11.5,
+      "degraded": false,
+      "model": "glm-4-flash",
+      "titles": [
+        "【正常】取消未接单订单成功",
+        "【边界】取消订单时订单状态为已接单",
+        "【异常】取消订单时用户未登录",
+        "【边界】取消订单时订单不存在"
+      ]
+    },
+    {
+      "code": "US-004",
+      "story": "作为学生，我希望在退改选开放期内更换已选课程，以便调整学期计划。",
+      "source": "选课系统（自拟）",
+      "case_count": 4,
+      "categories": {
+        "normal": 1,
+        "boundary": 2,
+        "exception": 1
+      },
+      "latency_ms": 21261,
+      "wall_s": 21.3,
+      "degraded": false,
+      "model": "glm-4-flash",
+      "titles": [
+        "【正常】更换课程成功",
+        "【边界】更换课程至最后一门课程",
+        "【边界】更换课程至第一门课程",
+        "【异常】更换课程时未登录"
+      ]
+    },
+    {
+      "code": "US-005",
+      "story": "作为健身App用户，我希望连续打卡7天后获得勋章，以便坚持锻炼。",
+      "source": "健身App（自拟）",
+      "case_count": 4,
+      "categories": {
+        "normal": 1,
+        "boundary": 2,
+        "exception": 1
+      },
+      "latency_ms": 17124,
+      "wall_s": 17.2,
+      "degraded": false,
+      "model": "glm-4-flash",
+      "titles": [
+        "【正常】连续打卡7天获得勋章",
+        "【边界】连续打卡6天未获得勋章",
+        "【边界】连续打卡8天获得勋章",
+        "【异常】未登录用户尝试打卡"
+      ]
+    },
+    {
+      "code": "US-006",
+      "story": "作为网盘用户，我希望分享链接可设置过期时间，以便控制文件访问。",
+      "source": "网盘（自拟）",
+      "case_count": 4,
+      "categories": {
+        "normal": 1,
+        "boundary": 2,
+        "exception": 1
+      },
+      "latency_ms": 11858,
+      "wall_s": 11.9,
+      "degraded": false,
+      "model": "glm-4-flash",
+      "titles": [
+        "【正常】分享链接设置过期时间成功",
+        "【边界】分享链接设置最小过期时间",
+        "【边界】分享链接设置最大过期时间",
+        "【异常】分享链接设置负数过期时间"
+      ]
+    },
+    {
+      "code": "US-007",
+      "story": "作为车主，我希望出场前扫码缴纳临时停车费，以便快速离场。",
+      "source": "停车场（自拟）",
+      "case_count": 4,
+      "categories": {
+        "normal": 1,
+        "boundary": 1,
+        "exception": 2
+      },
+      "latency_ms": 14950,
+      "wall_s": 15.0,
+      "degraded": false,
+      "model": "glm-4-flash",
+      "titles": [
+        "【正常】扫码缴纳临时停车费成功",
+        "【边界】缴纳0元临时停车费",
+        "【异常】未登录用户尝试缴纳临时停车费",
+        "【异常】输入非法停车时长"
+      ]
+    },
+    {
+      "code": "US-008",
+      "story": "作为学生，我希望在线提交请假申请并附证明材料，以便不用找辅导员。",
+      "source": "请假系统（自拟）",
+      "case_count": 4,
+      "categories": {
+        "normal": 1,
+        "boundary": 2,
+        "exception": 1
+      },
+      "latency_ms": 14689,
+      "wall_s": 14.7,
+      "degraded": false,
+      "model": "glm-4-flash",
+      "titles": [
+        "【正常】提交请假申请成功",
+        "【边界】请假时长为0天",
+        "【边界】请假时长超过最大允许值",
+        "【异常】未登录用户尝试提交请假申请"
+      ]
+    },
+    {
+      "code": "US-009",
+      "story": "作为买家，我希望结账时选择使用购物车中的优惠券，以便省钱。",
+      "source": "电商（自拟）",
+      "case_count": 4,
+      "categories": {
+        "normal": 1,
+        "boundary": 1,
+        "exception": 2
+      },
+      "latency_ms": 15632,
+      "wall_s": 15.7,
+      "degraded": false,
+      "model": "glm-4-flash",
+      "titles": [
+        "【正常】使用优惠券结账成功",
+        "【边界】使用优惠券结账，优惠券金额为0",
+        "【异常】使用无效优惠券结账",
+        "【异常】未登录用户尝试使用优惠券结账"
+      ]
+    },
+    {
+      "code": "US-010",
+      "story": "作为音乐用户，我希望邀请好友协作编辑歌单，以便共同维护。",
+      "source": "音乐App（自拟）",
+      "case_count": 4,
+      "categories": {
+        "normal": 1,
+        "boundary": 1,
+        "exception": 2
+      },
+      "latency_ms": 15222,
+      "wall_s": 15.3,
+      "degraded": false,
+      "model": "glm-4-flash",
+      "titles": [
+        "【正常】邀请好友成功",
+        "【边界】邀请好友列表最后一个好友",
+        "【异常】邀请非好友",
+        "【异常】未登录用户尝试邀请好友"
+      ]
+    },
+    {
+      "code": "US-011",
+      "story": "作为记账用户，我希望月度支出超过预算时收到提醒，以便控制开销。",
+      "source": "记账App（自拟）",
+      "case_count": 4,
+      "categories": {
+        "normal": 1,
+        "boundary": 1,
+        "exception": 2
+      },
+      "latency_ms": 13433,
+      "wall_s": 13.5,
+      "degraded": false,
+      "model": "glm-4-flash",
+      "titles": [
+        "【正常】月度支出超过预算提醒",
+        "【边界】月度支出刚好等于预算提醒",
+        "【异常】月度支出为空值提醒",
+        "【异常】未设置预算时提醒"
+      ]
+    },
+    {
+      "code": "US-012",
+      "story": "作为员工，我希望预约会议室时系统检测时间冲突，以免撞会。",
+      "source": "会议室预约（自拟）",
+      "case_count": 4,
+      "categories": {
+        "normal": 1,
+        "boundary": 2,
+        "exception": 1
+      },
+      "latency_ms": 16617,
+      "wall_s": 16.6,
+      "degraded": false,
+      "model": "glm-4-flash",
+      "titles": [
+        "【正常】预约会议室成功无冲突",
+        "【边界】预约会议室在最早可用时间",
+        "【边界】预约会议室在最后可用时间",
+        "【异常】预约会议室时间冲突"
+      ]
+    }
+  ]
+}

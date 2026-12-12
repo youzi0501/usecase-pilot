@@ -29,6 +29,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--db', default=os.path.join(BASE, 'backend', 'usecase.db'))
     ap.add_argument('--out', default=None, help='可选：导出 CSV 路径')
+    ap.add_argument('--project', type=int, default=None,
+                    help='可选：只统计指定项目（对比实验用，隔离历史测试数据）')
     args = ap.parse_args()
 
     if not os.path.exists(args.db):
@@ -42,6 +44,11 @@ def main():
     stories = {r['id']: r for r in cur.execute('SELECT * FROM user_stories')}
     cases = list(cur.execute('SELECT * FROM test_cases'))
     logs = list(cur.execute("SELECT * FROM generation_logs WHERE kind='cases'"))
+    if args.project is not None:
+        sids = {sid for sid, r in stories.items() if r['project_id'] == args.project}
+        stories = {sid: r for sid, r in stories.items() if sid in sids}
+        cases = [c for c in cases if c['story_id'] in sids]
+        logs = [g for g in logs if g['story_id'] in sids]
 
     print(f'# 对比实验统计（{len(stories)} 条故事 / {len(cases)} 条用例 / {len(logs)} 次AI生成）\n')
 

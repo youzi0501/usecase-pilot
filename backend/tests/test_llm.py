@@ -40,7 +40,15 @@ def test_parse_fills_missing_category():
 def test_mock_generation_meta():
     cases, meta = generate_test_cases("作为用户我希望……")
     assert len(cases) == len(MOCK_CASES)
-    assert meta["degraded"] is True and meta["prompt_version"] == "v2"
+    assert meta["degraded"] is True and meta["prompt_version"] == "v3"
+
+
+def test_parse_repairs_bare_quoted_values():
+    # v3 实测缺陷：模型把含【】的 title 裸输出（无引号、全角逗号结尾），修复后应可解析
+    bad = '[\n  {\n    "title": 【正常】借书到期提醒功能测试，\n    "category": "normal",\n' \
+          '    "preconditions": "已借阅",\n    "steps": "1. 登录",\n    "expected": "收到提醒"\n  }\n]'
+    cases = _parse_cases(bad)
+    assert len(cases) == 1 and cases[0]["title"].startswith("【正常】")
 
 
 def test_prompts_guard_against_regressions():

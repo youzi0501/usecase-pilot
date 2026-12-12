@@ -17,14 +17,16 @@ import re
 API_KEY = os.getenv("GLM_API_KEY", "")
 BASE_URL = os.getenv("LLM_BASE_URL", "https://open.bigmodel.cn/api/paas/v4")
 MODEL = os.getenv("LLM_MODEL", "glm-4-flash")
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v3"
 
 PROMPT_TEMPLATE = """你是资深测试工程师。根据下面的用户故事，设计 {n} 条测试用例，必须同时覆盖三类：
 1. 正常流程：主成功场景；
 2. 边界条件：输入取值范围的端点、空值、极值、临界组合（注意：边界不是把正常流程重写一遍，要改变输入的取值本身）；
 3. 异常输入：非法类型、缺失必填项、越权操作等。
-只输出 JSON 数组，不要任何解释文字。每个元素包含字段：
-title（以【正常】【边界】或【异常】开头的用例标题）、category（normal/boundary/exception）、preconditions（前置条件）、steps（步骤，用换行分隔）、expected（预期结果）。
+只输出 JSON 数组，不要任何解释文字。所有字符串值必须用英文双引号包裹（包括含【】的标题）。
+输出格式示例（严格遵守此结构）：
+[{{"title": "【正常】提交订单成功", "category": "normal", "preconditions": "用户已登录且购物车非空", "steps": "1. 进入购物车\\n2. 点击结算\\n3. 确认支付", "expected": "下单成功，跳转订单页"}}]
+每个元素字段：title、category（normal/boundary/exception）、preconditions、steps、expected。
 
 用户故事：{story}
 """
@@ -132,15 +134,32 @@ def _call_llm(prompt: str) -> list[dict]:
     return _parse_cases(content)
 
 
+def _repair_json(text: str) -> str:
+    """给未加引号的字符串值补引号（模型常见缺陷：含【】的 title 值裸输出，分隔符甚至是全角逗号）。
+    仅在 json.loads 失败后兜底调用。"""
+    def fix(m):
+        val = m.group(2).strip().rstrip('，,')
+        term = m.group(3)
+        sep = term if (',' in term or '}' in term) else ','
+        return m.group(1) + '"' + val + '"' + sep
+    return re.sub(
+        r'("[^"]+"\s*:\s*)([^\s"\[\]{}\n,][^",}\n]*?)(\s*[,\}]|\s*\n)',
+        fix, text)
+
+
 def _parse_cases(content: str) -> list[dict]:
-    """从模型输出中提取 JSON 数组并校验必填字段，容忍前后缀解释文字与代码块标记"""
+    """从模型输出中提取 JSON 数组并校验必填字段，容忍前后缀解释文字与代码块标记与裸字符串值"""
     m = re.search(r"\[.*\]", content, re.S)
     if not m:
         return []
+    raw = m.group(0)
     try:
-        data = json.loads(m.group(0))
+        data = json.loads(raw)
     except json.JSONDecodeError:
-        return []
+        try:
+            data = json.loads(_repair_json(raw))
+        except json.JSONDecodeError:
+            return []
     if not isinstance(data, list):
         return []
     valid = []
